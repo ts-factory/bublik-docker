@@ -517,6 +517,7 @@ services:
       - ${BUBLIK_DOCKER_DATA_DIR}/logs/logs:/home/te-logs/logs:rw
       - ${BUBLIK_DOCKER_DATA_DIR}/logs/incoming:/home/te-logs/incoming:rw
       - ${BUBLIK_DOCKER_DATA_DIR}/logs/bad:/home/te-logs/bad:rw
+      - ${BUBLIK_DOCKER_DATA_DIR}/logs/upload:/home/te-logs/upload:rw
       - static_te_html:/app/te-logs-static
     restart: unless-stopped
     environment:
@@ -530,6 +531,7 @@ services:
       - BUBLIK_DOCKER_PROXY_PORT=${BUBLIK_DOCKER_PROXY_PORT}
       - BUBLIK_DOCKER_PROXY_EXT_PORT=${BUBLIK_DOCKER_PROXY_EXT_PORT}
       - URL_PREFIX=${URL_PREFIX}
+      - TE_LOGS_UPLOAD_TOKEN=${TE_LOGS_UPLOAD_TOKEN:-}
 
 volumes:
   analytics_data:
