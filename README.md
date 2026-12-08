@@ -61,11 +61,11 @@ The default campaign is versioned in `e2e/plan.yaml`. Validate it and see what
 it expands to — without generating anything — with:
 
 ```bash
-bublik-e2e plan --plan e2e/plan.yaml            # 45 runs, 5 dates with runs, 1 empty, ...
+bublik-e2e plan --plan e2e/plan.yaml            # 48 runs, 5 dates with runs, 1 empty, ...
 bublik-e2e plan --plan e2e/plan.yaml --by conclusion  # or --by fixture
 ```
 
-Each day lists one run group per line, `[fixture.]conclusion[@mix][+ui]=count`:
+Each day lists one run group per line, `[fixture.]conclusion[@mix][+ui|+live]=count`:
 
 ```yaml
 days:
@@ -74,7 +74,15 @@ days:
     - basic.ok@healthy=1
     - net-drv-ts.nok-warning@warn=1
     - basic.ok@healthy+ui=1       # imported through the UI form by Playwright
+    - basic.ok@healthy+live=1     # uploaded as a run in progress by Playwright
 ```
+
+A `+live` run is never imported by the seed. `bublik-e2e` writes its raw log,
+steps file, start metadata and bundle tar under `<publish dir>/.live/<id>/`
+(paths in the manifest's `live` block), and each `@live` scenario uploads a
+run of its own from them to the live logs API, then hands it over. The E2E
+stack runs with `LIVE_LOGS_ENABLED=1`. Each `+live` run ends with a source
+import of its bundle from the log server, which takes the live run over.
 
 The plan's `runs:` total is asserted against what the days expand to, so an edit
 that adds or drops a run fails loudly. Parsing, validation and seeding all live
