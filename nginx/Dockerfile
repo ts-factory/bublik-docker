@@ -56,3 +56,9 @@ FROM nginx:1.27-alpine
 COPY --from=frontend-builder /app/dist/apps/bublik /app/bublik-ui
 
 RUN rm /etc/nginx/conf.d/default.conf
+
+# The live log append limit, which the templates read. The compose files set it
+# to LIVE_LOGS_CHUNK_MAX, django's own limit; a deployment that does not (a
+# Helm chart made from an older compose file, say) still gets a valid config,
+# with django's default, instead of nginx refusing to start.
+ENV BUBLIK_LIVE_CHUNK_MAX_BODY=64m

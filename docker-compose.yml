@@ -426,6 +426,8 @@ services:
     restart: unless-stopped
     environment:
       - NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx/conf.d
+      # The body limit for live log appends: the largest append django takes.
+      - BUBLIK_LIVE_CHUNK_MAX_BODY=${LIVE_LOGS_CHUNK_MAX:-67108864}
       - URL_PREFIX=${URL_PREFIX}
       - DOLLAR=${DOLLAR}
       - BUBLIK_DOCKER_PROXY_PORT=${BUBLIK_DOCKER_PROXY_PORT}
