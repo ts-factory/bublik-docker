@@ -72,6 +72,25 @@ AI_CHAT_WRITE_TOOLS_ENABLED = (
 )
 MCP_WRITE_TOOLS_ENABLED = os.getenv('MCP_WRITE_TOOLS_ENABLED', '0').lower() in ('1', 'true', 'yes')
 
+# Live logs: a TE run uploads its raw log while it runs (importruns/live/), and
+# its log pages are made from that spool until the final import takes the run
+# over. Sizes are in bytes, times in seconds; 0 turns a size cap off.
+LIVE_LOGS_ENABLED = os.getenv('LIVE_LOGS_ENABLED', '0').lower() in ('1', 'true', 'yes')
+LIVE_LOGS_DIR = os.getenv('LIVE_LOGS_DIR', '/app/bublik/live-logs')
+LIVE_LOGS_MAX_RUN_SIZE = int(os.getenv('LIVE_LOGS_MAX_RUN_SIZE', str(4 * 1024**3)))
+LIVE_LOGS_MAX_TOTAL_SIZE = int(os.getenv('LIVE_LOGS_MAX_TOTAL_SIZE', '0'))
+LIVE_LOGS_MIN_FREE = int(os.getenv('LIVE_LOGS_MIN_FREE', '0'))
+LIVE_LOGS_CHUNK_MAX = int(os.getenv('LIVE_LOGS_CHUNK_MAX', str(64 * 1024**2)))
+LIVE_LOGS_INTERVAL = int(os.getenv('LIVE_LOGS_INTERVAL', '3'))
+LIVE_LOGS_CACHE_TTL = int(os.getenv('LIVE_LOGS_CACHE_TTL', '3600'))
+LIVE_LOGS_STALE_AFTER = int(os.getenv('LIVE_LOGS_STALE_AFTER', str(12 * 3600)))
+LIVE_LOGS_RETENTION = int(os.getenv('LIVE_LOGS_RETENTION', str(7 * 24 * 3600)))
+# The cap on each TE tool run that makes a live log page (nginx's read timeout
+# for logs/live/ is a few times this), and how long after a test ends its page
+# counts as complete: agents' messages arrive up to about a second late.
+LIVE_LOGS_GENERATION_TIMEOUT = int(os.getenv('LIVE_LOGS_GENERATION_TIMEOUT', '600'))
+LIVE_LOGS_GRACE = int(os.getenv('LIVE_LOGS_GRACE', '3'))
+
 if ANALYTICS_ENABLED:
     INSTALLED_APPS.append('bublik.analytics')
 

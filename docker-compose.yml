@@ -2,6 +2,10 @@ services:
   mcp:
     image: ${DOCKER_REGISTRY:-ghcr.io}/${DOCKER_ORG:-ts-factory}/${RUNNER_IMAGE_NAME:-bublik-runner}:${IMAGE_TAG:-latest}
     command: python manage.py run_mcp_server --host ${BUBLIK_DOCKER_MCP_HOST} --port ${BUBLIK_DOCKER_MCP_PORT}
+    # Sets up the log directories as root, then runs as the user django runs
+    # as: MCP's log tools make live log pages in django's live logs spool, and
+    # files they left there owned by root would lock django out of it.
+    entrypoint: /app/bublik/entrypoint-celery.sh
     network_mode: host
     env_file: .env
     environment:
@@ -59,6 +63,20 @@ services:
       - BUBLIK_DOCKER_MCP_HOST=${BUBLIK_DOCKER_MCP_HOST:-127.0.0.1}
       - BUBLIK_DOCKER_MCP_PORT=${BUBLIK_DOCKER_MCP_PORT:-8001}
       - HOST_GID=${HOST_GID:-1000}
+      # Live logs: MCP's tools read the logs of runs in progress too, so it
+      # mounts django's spool and runs as django's user (see the entrypoint).
+      - LIVE_LOGS_ENABLED=${LIVE_LOGS_ENABLED:-0}
+      - LIVE_LOGS_DIR=/app/bublik/live-logs
+      - LIVE_LOGS_MAX_RUN_SIZE=${LIVE_LOGS_MAX_RUN_SIZE:-4294967296}
+      - LIVE_LOGS_MAX_TOTAL_SIZE=${LIVE_LOGS_MAX_TOTAL_SIZE:-0}
+      - LIVE_LOGS_MIN_FREE=${LIVE_LOGS_MIN_FREE:-0}
+      - LIVE_LOGS_CHUNK_MAX=${LIVE_LOGS_CHUNK_MAX:-67108864}
+      - LIVE_LOGS_INTERVAL=${LIVE_LOGS_INTERVAL:-3}
+      - LIVE_LOGS_CACHE_TTL=${LIVE_LOGS_CACHE_TTL:-3600}
+      - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
+      - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
+      - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
       - UMASK=${UMASK:-022}
     depends_on:
       - redis
@@ -66,6 +84,7 @@ services:
     volumes:
       - static_data:/app/bublik/bublik/representation/static
       - ${BUBLIK_DOCKER_DATA_DIR}/django-logs:/app/bublik/logs
+      - ${BUBLIK_DOCKER_DATA_DIR}/live-logs:/app/bublik/live-logs
 
   django:
     network_mode: host
@@ -152,6 +171,21 @@ services:
       - S3_BUCKET=${S3_BUCKET:-bublik-ai-chat-files}
       - S3_REGION=${S3_REGION:-us-east-1}
       - S3_PRESIGN_EXPIRY=${S3_PRESIGN_EXPIRY:-300}
+      # Live logs: TE runs upload their raw log while they run
+      # (importruns/live/). django and mcp read and write the spool.
+      - LIVE_LOGS_ENABLED=${LIVE_LOGS_ENABLED:-0}
+      - LIVE_LOGS_DIR=/app/bublik/live-logs
+      - LIVE_LOGS_MAX_RUN_SIZE=${LIVE_LOGS_MAX_RUN_SIZE:-4294967296}
+      - LIVE_LOGS_MAX_TOTAL_SIZE=${LIVE_LOGS_MAX_TOTAL_SIZE:-0}
+      - LIVE_LOGS_MIN_FREE=${LIVE_LOGS_MIN_FREE:-0}
+      - LIVE_LOGS_CHUNK_MAX=${LIVE_LOGS_CHUNK_MAX:-67108864}
+      - LIVE_LOGS_INTERVAL=${LIVE_LOGS_INTERVAL:-3}
+      - LIVE_LOGS_CACHE_TTL=${LIVE_LOGS_CACHE_TTL:-3600}
+      - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
+      - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
+      - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
+      - LIVE_LOGS_SWEEP_INTERVAL=${LIVE_LOGS_SWEEP_INTERVAL:-600}
       - AI_CHAT_FILE_MAX_SIZE=${AI_CHAT_FILE_MAX_SIZE:-20971520}
     expose:
       - ${BUBLIK_DOCKER_DJANGO_PORT}
@@ -163,6 +197,7 @@ services:
       - ${BUBLIK_DOCKER_DATA_DIR}/django-logs:/app/bublik/logs
       - analytics_data:/app/bublik/analytics
       - ${BUBLIK_DOCKER_DATA_DIR}/ai-chat-files:/app/bublik/ai-chat-files
+      - ${BUBLIK_DOCKER_DATA_DIR}/live-logs:/app/bublik/live-logs
       - static_data:/app/bublik/bublik/representation/static
     healthcheck:
       test:
