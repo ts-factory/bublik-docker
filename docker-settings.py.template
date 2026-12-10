@@ -79,7 +79,7 @@ LIVE_LOGS_ENABLED = os.getenv('LIVE_LOGS_ENABLED', '0').lower() in ('1', 'true',
 LIVE_LOGS_DIR = os.getenv('LIVE_LOGS_DIR', '/app/bublik/live-logs')
 LIVE_LOGS_MAX_RUN_SIZE = int(os.getenv('LIVE_LOGS_MAX_RUN_SIZE', str(4 * 1024**3)))
 LIVE_LOGS_MAX_TOTAL_SIZE = int(os.getenv('LIVE_LOGS_MAX_TOTAL_SIZE', '0'))
-LIVE_LOGS_MIN_FREE = int(os.getenv('LIVE_LOGS_MIN_FREE', '0'))
+LIVE_LOGS_MIN_FREE = int(os.getenv('LIVE_LOGS_MIN_FREE', str(2 * 1024**3)))
 # The compose files give nginx the same body limit for appends.
 LIVE_LOGS_CHUNK_MAX = int(os.getenv('LIVE_LOGS_CHUNK_MAX', str(64 * 1024**2)))
 LIVE_LOGS_INTERVAL = int(os.getenv('LIVE_LOGS_INTERVAL', '3'))
