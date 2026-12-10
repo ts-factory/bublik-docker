@@ -91,6 +91,16 @@ LIVE_LOGS_RETENTION = int(os.getenv('LIVE_LOGS_RETENTION', str(7 * 24 * 3600)))
 # counts as complete: agents' messages arrive up to about a second late.
 LIVE_LOGS_GENERATION_TIMEOUT = int(os.getenv('LIVE_LOGS_GENERATION_TIMEOUT', '600'))
 LIVE_LOGS_GRACE = int(os.getenv('LIVE_LOGS_GRACE', '3'))
+# background: an upload is answered once its bytes are in the spool, and a
+# celery task (live_logs.import, on LIVE_LOGS_IMPORT_QUEUE, which the
+# celery service consumes) imports them; inline: the upload imports them
+# before it answers. A task imports at most LIVE_LOGS_IMPORT_BATCH bytes of log
+# per transaction, and starts LIVE_LOGS_IMPORT_DELAY seconds after it is
+# queued, with the uploads that came meanwhile.
+LIVE_LOGS_IMPORT = os.getenv('LIVE_LOGS_IMPORT', 'background')
+LIVE_LOGS_IMPORT_QUEUE = os.getenv('LIVE_LOGS_IMPORT_QUEUE', '')
+LIVE_LOGS_IMPORT_BATCH = int(os.getenv('LIVE_LOGS_IMPORT_BATCH', str(16 * 1024**2)))
+LIVE_LOGS_IMPORT_DELAY = int(os.getenv('LIVE_LOGS_IMPORT_DELAY', '5'))
 
 if ANALYTICS_ENABLED:
     INSTALLED_APPS.append('bublik.analytics')

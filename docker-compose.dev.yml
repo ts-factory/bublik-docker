@@ -91,6 +91,10 @@ services:
       - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
       - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
       - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
+      - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
+      - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
+      - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
+      - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
       - UMASK=${UMASK:-022}
     depends_on:
       - db
@@ -201,7 +205,8 @@ services:
       - S3_REGION=${S3_REGION:-us-east-1}
       - S3_PRESIGN_EXPIRY=${S3_PRESIGN_EXPIRY:-300}
       # Live logs: TE runs upload their raw log while they run
-      # (importruns/live/). django and mcp read and write the spool.
+      # (importruns/live/), and celery imports the uploads. django, mcp and
+      # celery read and write the spool.
       - LIVE_LOGS_ENABLED=${LIVE_LOGS_ENABLED:-0}
       - LIVE_LOGS_DIR=/app/bublik/live-logs
       - LIVE_LOGS_MAX_RUN_SIZE=${LIVE_LOGS_MAX_RUN_SIZE:-4294967296}
@@ -214,6 +219,10 @@ services:
       - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
       - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
       - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
+      - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
+      - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
+      - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
+      - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
       - LIVE_LOGS_SWEEP_INTERVAL=${LIVE_LOGS_SWEEP_INTERVAL:-600}
       - AI_CHAT_FILE_MAX_SIZE=${AI_CHAT_FILE_MAX_SIZE:-20971520}
     depends_on:
@@ -306,13 +315,14 @@ services:
         - BUBLIK_COMMIT_SUMMARY=${BUBLIK_COMMIT_SUMMARY:-}
         - BUBLIK_BUILD_DATE=${BUBLIK_BUILD_DATE:-}
     command: >
-      watchfiles --filter python 'celery -A ${CELERY_APP} worker --max-tasks-per-child ${CELERYD_MAX_TASKS_PER_CHILD} --concurrency 1 --prefetch-multiplier 1 -l ${CELERY_LOG_LEVEL}'
+      watchfiles --filter python 'celery -A ${CELERY_APP} worker -Q celery,${LIVE_LOGS_IMPORT_QUEUE:-live} --max-tasks-per-child ${CELERYD_MAX_TASKS_PER_CHILD} --max-memory-per-child ${CELERYD_MAX_MEMORY_PER_CHILD:-1048576} --concurrency ${CELERY_CONCURRENCY:-4} --prefetch-multiplier 1 -l ${CELERY_LOG_LEVEL}'
     entrypoint: ./entrypoint-celery.sh
     depends_on:
       - db
       - rabbitmq
     volumes:
       - ${BUBLIK_DOCKER_DATA_DIR}/django-logs:/app/bublik/logs
+      - ${BUBLIK_DOCKER_DATA_DIR}/live-logs:/app/bublik/live-logs
     env_file: .env
     environment:
       - BUBLIK_DOCKER_PROXY_PORT=${BUBLIK_DOCKER_PROXY_PORT}
@@ -360,6 +370,23 @@ services:
       - HOST_UID=${HOST_UID:-1000}
       - HOST_GID=${HOST_GID:-1000}
       - UMASK=${UMASK:-022}
+      # Live logs: a final import takes a live run over and deletes its spool.
+      - LIVE_LOGS_ENABLED=${LIVE_LOGS_ENABLED:-0}
+      - LIVE_LOGS_DIR=/app/bublik/live-logs
+      - LIVE_LOGS_MAX_RUN_SIZE=${LIVE_LOGS_MAX_RUN_SIZE:-4294967296}
+      - LIVE_LOGS_MAX_TOTAL_SIZE=${LIVE_LOGS_MAX_TOTAL_SIZE:-0}
+      - LIVE_LOGS_MIN_FREE=${LIVE_LOGS_MIN_FREE:-0}
+      - LIVE_LOGS_CHUNK_MAX=${LIVE_LOGS_CHUNK_MAX:-67108864}
+      - LIVE_LOGS_INTERVAL=${LIVE_LOGS_INTERVAL:-3}
+      - LIVE_LOGS_CACHE_TTL=${LIVE_LOGS_CACHE_TTL:-3600}
+      - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
+      - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
+      - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
+      - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
+      - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
+      - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
+      - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
     develop:
       watch:
         - path: ./bublik
