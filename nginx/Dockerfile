@@ -62,3 +62,6 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Helm chart made from an older compose file, say) still gets a valid config,
 # with django's default, instead of nginx refusing to start.
 ENV BUBLIK_LIVE_CHUNK_MAX_BODY=64m
+# Live log uploads nginx passes to django at once; the compose files set it
+# from LIVE_LOGS_UPLOAD_CONNECTIONS.
+ENV BUBLIK_LIVE_UPLOAD_CONNECTIONS=4
