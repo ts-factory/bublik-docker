@@ -3,17 +3,18 @@
 # Validate and expand it with `task e2e:plan`; the schema is
 # `bublik-e2e schema --kind plan`.
 #
-# Each day item is `[fixture.]conclusion[@mix][+ui]=count`:
+# Each day item is `[fixture.]conclusion[@mix][+only(pkg/pkg)][+ui]=count`:
 #   fixture     basic | net-drv-ts | dpdk-ethdev-ts (omit to apply to all three)
 #   conclusion  ok, nok-warning, nok-error, warning, error,
 #               running, busy, stopped, interrupted, compromised
 #   @mix        a mix defined below, shaping the pass/fail breakdown
+#   +only(...)  run only these top-level packages of the fixture
 #   +ui         import through the UI import form (Playwright) instead of the API
 version: 1
 
 # Guard rail: asserted against what `days` expands to, so an edit that adds or
 # drops a run fails loudly instead of quietly changing every test's fixtures.
-runs: 45
+runs: 46
 
 # Result mixes. Percentages are shares of a run's iterations; a bare number is
 # an absolute count.
@@ -1000,3 +1001,8 @@ days:
     - basic.busy=1
     - basic.stopped=1
     - basic.interrupted=1
+    # A run of a part of the suite. What it ran after the packages it left out
+    # has other execution numbers than in the runs of the whole suite, and the
+    # multiple runs page has to merge it with them all the same. It is the last
+    # item, so no other run changes its ordinal.
+    - net-drv-ts.ok@healthy+only(basic/rss)=1
