@@ -5,7 +5,6 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        - URL_PREFIX=${URL_PREFIX}
         - DOCS_URL=${DOCS_URL}
         # Exported by scripts/git_version_env.sh in the docker:dev:* Taskfile tasks.
         - BUBLIK_REPO_URL=${BUBLIK_REPO_URL:-}
@@ -98,7 +97,6 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        - URL_PREFIX=${URL_PREFIX}
         - DOCS_URL=${DOCS_URL}
         # Exported by scripts/git_version_env.sh in the docker:dev:* Taskfile tasks.
         - BUBLIK_REPO_URL=${BUBLIK_REPO_URL:-}
@@ -256,7 +254,6 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        - URL_PREFIX=${URL_PREFIX}
         - DOCS_URL=${DOCS_URL}
         # Exported by scripts/git_version_env.sh in the docker:dev:* Taskfile tasks.
         - BUBLIK_REPO_URL=${BUBLIK_REPO_URL:-}
@@ -338,7 +335,6 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        - URL_PREFIX=${URL_PREFIX}
         - DOCS_URL=${DOCS_URL}
         # Exported by scripts/git_version_env.sh in the docker:dev:* Taskfile tasks.
         - BUBLIK_REPO_URL=${BUBLIK_REPO_URL:-}
@@ -416,7 +412,6 @@ services:
       context: .
       dockerfile: ./nginx/Dockerfile
       args:
-        - URL_PREFIX=${URL_PREFIX}
         # Exported by scripts/git_version_env.sh in the docker:dev:* Taskfile tasks.
         - BUBLIK_UI_REPO_BRANCH=${BUBLIK_UI_REPO_BRANCH:-}
         - BUBLIK_UI_REPO_TAG=${BUBLIK_UI_REPO_TAG:-}
@@ -480,7 +475,6 @@ services:
       dockerfile: Dockerfile
       target: docs-base
       args:
-        - URL_PREFIX=${URL_PREFIX}
         - DOCS_URL=${DOCS_URL:-http://localhost}
     environment:
       - BASE_URL=${URL_PREFIX}/docs

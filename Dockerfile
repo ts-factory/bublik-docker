@@ -104,15 +104,18 @@ COPY ./bublik-release .
 
 FROM docs-base AS docs-builder
 
-ARG URL_PREFIX
 ARG DOCS_URL=http://localhost
 
 WORKDIR /app
 
-RUN URL="${DOCS_URL}" BASE_URL="${URL_PREFIX}/docs/" pnpm run build
+# One build serves every URL prefix. Docusaurus writes the path a site is
+# served at into its pages, so the site is built for a placeholder, and the
+# backend puts URL_PREFIX in its place as it serves the files.
+RUN URL="${DOCS_URL}" BASE_URL="/__bublik_url_prefix__/docs/" pnpm run build
 
-# Raw image copies made by docusaurus-markdown-source-plugin; the site uses assets/.
-RUN rm -rf /app/build/blog/img /app/build/img
+# Raw copies of the blog images, made by docusaurus-markdown-source-plugin; the
+# pages use assets/. img/ stays: it also holds the logo and the favicon.
+RUN rm -rf /app/build/blog/img
 
 ###########################################
 #   Shared runtime base                   #
