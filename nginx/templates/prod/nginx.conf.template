@@ -144,6 +144,11 @@ server {
         proxy_redirect ~^http://[^/]+/(.*)$ $scheme://$host${URL_PREFIX}/$1;
         proxy_redirect ~^https://[^/]+/(.*)$ $scheme://$host${URL_PREFIX}/$1;
 
+        # sub_filter leaves a compressed body alone, and the log server
+        # compresses for every browser. Take the page uncompressed; the gzip
+        # settings above compress it on the way out.
+        proxy_set_header Accept-Encoding "";
+
         sub_filter 'href="/' 'href="${URL_PREFIX}/';
         sub_filter 'src="/icons/' 'src="${URL_PREFIX}/icons/';
         sub_filter 'src="/' 'src="${URL_PREFIX}/';
@@ -154,8 +159,8 @@ server {
         proxy_read_timeout 86400;
     }
 
-    location /icons/ {
-        proxy_pass http://te-log-server;
+    location ${URL_PREFIX}/icons/ {
+        proxy_pass http://te-log-server/icons/;
 
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
