@@ -14,8 +14,6 @@ env:
   RUNNER_IMAGE_NAME: bublik-runner
   NGINX_IMAGE_NAME: bublik-nginx
   LOG_SERVER_IMAGE_NAME: bublik-log-server
-  # Add your URL prefix here if you host with base url
-  URL_PREFIX: ""
   SOURCE_MAP: "true"
 
 jobs:
@@ -101,7 +99,6 @@ jobs:
           target: runner
           platforms: ${{ matrix.platform }}
           build-args: |
-            URL_PREFIX=${{ env.URL_PREFIX }}
             BUBLIK_REPO_URL=${{ env.BUBLIK_REPO_URL }}
             BUBLIK_REPO_BRANCH=${{ env.BUBLIK_REPO_BRANCH }}
             BUBLIK_REPO_TAG=${{ env.BUBLIK_REPO_TAG }}
@@ -121,8 +118,6 @@ jobs:
           context: .
           target: log-server
           platforms: ${{ matrix.platform }}
-          build-args: |
-            URL_PREFIX=${{ env.URL_PREFIX }}
           push: true
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
@@ -136,7 +131,6 @@ jobs:
           file: ./nginx/Dockerfile
           platforms: ${{ matrix.platform }}
           build-args: |
-            URL_PREFIX=${{ env.URL_PREFIX }}
             SOURCE_MAP=${{ env.SOURCE_MAP }}
             BUBLIK_UI_REPO_BRANCH=${{ env.BUBLIK_UI_REPO_BRANCH }}
             BUBLIK_UI_REPO_TAG=${{ env.BUBLIK_UI_REPO_TAG }}

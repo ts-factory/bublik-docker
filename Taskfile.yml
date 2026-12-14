@@ -557,7 +557,6 @@ tasks:
         docker build \
           --network=host \
           --target runner \
-          --build-arg URL_PREFIX=${URL_PREFIX} \
           --build-arg DOCS_URL=${DOCS_URL} \
           --build-arg BUBLIK_REPO_URL \
           --build-arg BUBLIK_REPO_BRANCH \
@@ -577,8 +576,6 @@ tasks:
         docker build
         --network=host
         --target log-server
-        --build-arg URL_PREFIX=${URL_PREFIX}
-        --build-arg DOCS_URL=${DOCS_URL}
         -t ${DOCKER_REGISTRY}/${DOCKER_ORG}/${LOG_SERVER_IMAGE_NAME}:${IMAGE_TAG}
         .
 
@@ -591,7 +588,6 @@ tasks:
         eval "$(./scripts/git_version_env.sh ./bublik-ui BUBLIK_UI)"
         docker build \
           --network=host \
-          --build-arg URL_PREFIX=${URL_PREFIX} \
           --build-arg BUBLIK_UI_REPO_BRANCH \
           --build-arg BUBLIK_UI_REPO_TAG \
           --build-arg BUBLIK_UI_COMMIT_REV \

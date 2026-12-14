@@ -10,8 +10,6 @@ RUN npm i -g corepack@latest \
     && corepack enable \
     && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 
-ARG URL_PREFIX=""
-
 RUN pnpm add -g nx
 
 WORKDIR /app
@@ -46,10 +44,9 @@ RUN if [ -n "$BUBLIK_UI_COMMIT_REV" ]; then \
 
 ARG SOURCE_MAP=""
 
-RUN BASE_URL="$URL_PREFIX/v2" \
-    nx run bublik:build \
-    --base="$URL_PREFIX/v2" \
-    ${SOURCE_MAP:+--sourcemap=true}
+# One build serves every URL prefix: it is not tied to a path, and nginx puts
+# URL_PREFIX into index.html as it serves it (see nginx/templates/prod).
+RUN nx run bublik:build ${SOURCE_MAP:+--sourcemap=true}
 
 FROM nginx:1.27-alpine
 
