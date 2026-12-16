@@ -1,3 +1,7 @@
+# Whether the celery worker named by the argument answers a ping. `celery
+# inspect ping` loads the whole of Bublik first and takes a second of CPU.
+x-celery-ping: &celery-ping "import os, socket, sys; from celery import Celery; app = Celery(broker='amqp://%s:%s' % (os.environ['RABBITMQ_HOST'], os.environ['RABBITMQ_PORT'])); sys.exit(not app.control.ping(destination=[sys.argv[1] + '@' + socket.gethostname()], timeout=5))"
+
 services:
   mcp:
     image: ${DOCKER_REGISTRY:-ghcr.io}/${DOCKER_ORG:-ts-factory}/${RUNNER_IMAGE_NAME:-bublik-runner}:${IMAGE_TAG:-latest}
@@ -76,11 +80,14 @@ services:
       - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
       - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
       - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_PAGE_SLOTS=${LIVE_LOGS_PAGE_SLOTS:-2}
+      - LIVE_LOGS_TAIL_SLOTS=${LIVE_LOGS_TAIL_SLOTS:-2}
       - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
       - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
       - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
       - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
       - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
+      - LIVE_LOGS_IMPORT_DELAY_MAX=${LIVE_LOGS_IMPORT_DELAY_MAX:-30}
       - LIVE_LOGS_STORAGE=${LIVE_LOGS_STORAGE:-local}
       - LIVE_LOGS_S3_BUCKET=${LIVE_LOGS_S3_BUCKET:-bublik-live-logs}
       - LIVE_LOGS_S3_PREFIX=${LIVE_LOGS_S3_PREFIX:-}
@@ -195,11 +202,14 @@ services:
       - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
       - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
       - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_PAGE_SLOTS=${LIVE_LOGS_PAGE_SLOTS:-2}
+      - LIVE_LOGS_TAIL_SLOTS=${LIVE_LOGS_TAIL_SLOTS:-2}
       - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
       - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
       - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
       - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
       - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
+      - LIVE_LOGS_IMPORT_DELAY_MAX=${LIVE_LOGS_IMPORT_DELAY_MAX:-30}
       - LIVE_LOGS_STORAGE=${LIVE_LOGS_STORAGE:-local}
       - LIVE_LOGS_S3_BUCKET=${LIVE_LOGS_S3_BUCKET:-bublik-live-logs}
       - LIVE_LOGS_S3_PREFIX=${LIVE_LOGS_S3_PREFIX:-}
@@ -284,9 +294,9 @@ services:
       retries: 3
       start_period: 10s
 
-  celery:
+  celery: &celery
     image: ${DOCKER_REGISTRY:-ghcr.io}/${DOCKER_ORG:-ts-factory}/${RUNNER_IMAGE_NAME:-bublik-runner}:${IMAGE_TAG:-latest}
-    command: celery -A ${CELERY_APP} worker -Q celery,${LIVE_LOGS_IMPORT_QUEUE:-live} --max-tasks-per-child ${CELERYD_MAX_TASKS_PER_CHILD} --max-memory-per-child ${CELERYD_MAX_MEMORY_PER_CHILD:-1048576} --concurrency ${CELERY_CONCURRENCY:-4} --prefetch-multiplier 1 -l ${CELERY_LOG_LEVEL}
+    command: celery -A ${CELERY_APP} worker -n celery@%h -Q celery --max-tasks-per-child ${CELERYD_MAX_TASKS_PER_CHILD} --max-memory-per-child ${CELERYD_MAX_MEMORY_PER_CHILD:-1048576} --concurrency ${CELERY_CONCURRENCY:-4} --prefetch-multiplier 1 -l ${CELERY_LOG_LEVEL}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -349,11 +359,14 @@ services:
       - LIVE_LOGS_STALE_AFTER=${LIVE_LOGS_STALE_AFTER:-43200}
       - LIVE_LOGS_RETENTION=${LIVE_LOGS_RETENTION:-604800}
       - LIVE_LOGS_GENERATION_TIMEOUT=${LIVE_LOGS_GENERATION_TIMEOUT:-600}
+      - LIVE_LOGS_PAGE_SLOTS=${LIVE_LOGS_PAGE_SLOTS:-2}
+      - LIVE_LOGS_TAIL_SLOTS=${LIVE_LOGS_TAIL_SLOTS:-2}
       - LIVE_LOGS_GRACE=${LIVE_LOGS_GRACE:-3}
       - LIVE_LOGS_IMPORT=${LIVE_LOGS_IMPORT:-background}
       - LIVE_LOGS_IMPORT_QUEUE=${LIVE_LOGS_IMPORT_QUEUE:-live}
       - LIVE_LOGS_IMPORT_BATCH=${LIVE_LOGS_IMPORT_BATCH:-16777216}
       - LIVE_LOGS_IMPORT_DELAY=${LIVE_LOGS_IMPORT_DELAY:-5}
+      - LIVE_LOGS_IMPORT_DELAY_MAX=${LIVE_LOGS_IMPORT_DELAY_MAX:-30}
       - LIVE_LOGS_STORAGE=${LIVE_LOGS_STORAGE:-local}
       - LIVE_LOGS_S3_BUCKET=${LIVE_LOGS_S3_BUCKET:-bublik-live-logs}
       - LIVE_LOGS_S3_PREFIX=${LIVE_LOGS_S3_PREFIX:-}
@@ -369,7 +382,23 @@ services:
       - ${BUBLIK_DOCKER_DATA_DIR}/django-logs:/app/bublik/logs:rw
       - ${BUBLIK_DOCKER_DATA_DIR}/live-logs:/app/bublik/live-logs
     healthcheck:
-      test: ["CMD-SHELL", "celery -A ${CELERY_APP} inspect ping || exit 1"]
+      test: ["CMD", "python", "-c", *celery-ping, "celery"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # The live logs' imports have a worker of their own, so that they and the
+  # final imports never wait for each other. It takes LIVE_LOGS_IMPORT_WORKERS
+  # CPUs at most and, when the host is busy, half the share of the others.
+  celery-live:
+    <<: *celery
+    command: celery -A ${CELERY_APP} worker -n live@%h -Q ${LIVE_LOGS_IMPORT_QUEUE:-live} --max-tasks-per-child ${CELERYD_MAX_TASKS_PER_CHILD} --max-memory-per-child ${CELERYD_MAX_MEMORY_PER_CHILD:-1048576} --concurrency ${LIVE_LOGS_IMPORT_WORKERS:-2} --prefetch-multiplier 1 -l ${CELERY_LOG_LEVEL}
+    cpu_shares: 512
+    cpus: ${LIVE_LOGS_IMPORT_CPUS:-0}
+    mem_limit: ${LIVE_LOGS_IMPORT_MEMORY:-2g}
+    healthcheck:
+      test: ["CMD", "python", "-c", *celery-ping, "live"]
       interval: 30s
       timeout: 10s
       retries: 3

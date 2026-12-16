@@ -90,6 +90,9 @@ LIVE_LOGS_RETENTION = int(os.getenv('LIVE_LOGS_RETENTION', str(7 * 24 * 3600)))
 # for logs/live/ is a few times this), and how long after a test ends its page
 # counts as complete: agents' messages arrive up to about a second late.
 LIVE_LOGS_GENERATION_TIMEOUT = int(os.getenv('LIVE_LOGS_GENERATION_TIMEOUT', '600'))
+# Log pages of live runs made at once, and requests for tests' newest rows.
+LIVE_LOGS_PAGE_SLOTS = int(os.getenv('LIVE_LOGS_PAGE_SLOTS', '2'))
+LIVE_LOGS_TAIL_SLOTS = int(os.getenv('LIVE_LOGS_TAIL_SLOTS', '2'))
 LIVE_LOGS_GRACE = int(os.getenv('LIVE_LOGS_GRACE', '3'))
 # background: an upload is answered once its bytes are in the spool, and a
 # celery task (live_logs.import, on LIVE_LOGS_IMPORT_QUEUE, which the
@@ -101,6 +104,7 @@ LIVE_LOGS_IMPORT = os.getenv('LIVE_LOGS_IMPORT', 'background')
 LIVE_LOGS_IMPORT_QUEUE = os.getenv('LIVE_LOGS_IMPORT_QUEUE', '')
 LIVE_LOGS_IMPORT_BATCH = int(os.getenv('LIVE_LOGS_IMPORT_BATCH', str(16 * 1024**2)))
 LIVE_LOGS_IMPORT_DELAY = int(os.getenv('LIVE_LOGS_IMPORT_DELAY', '5'))
+LIVE_LOGS_IMPORT_DELAY_MAX = int(os.getenv('LIVE_LOGS_IMPORT_DELAY_MAX', '30'))
 # Where the bytes of a new run's log go: 'local', as compressed chunks in its
 # directory in the spool, or 's3', in LIVE_LOGS_S3_BUCKET of the S3 storage
 # at S3_ENDPOINT_URL (the bundled SeaweedFS), the spool then keeping only the

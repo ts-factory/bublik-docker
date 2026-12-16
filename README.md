@@ -25,6 +25,10 @@ The log of a run is kept on the spool's disk (`LIVE_LOGS_STORAGE=local`, the
 default) or in the bundled SeaweedFS (`LIVE_LOGS_STORAGE=s3`). Switching is
 safe at any time: a run keeps the place it started with.
 
+Their imports run in a worker of their own, `celery-live`, so that a burst of
+live runs takes neither the web server's workers nor the final imports'.
+`.env.example` says which limits there are and when to change them.
+
 For engine hosts to upload straight to SeaweedFS, bypassing django
 (`LIVE_LOGS_S3_UPLOAD_ENDPOINT`), they must reach its S3 port, which
 listens on 127.0.0.1 only. Put a proxy in front of it that passes the
