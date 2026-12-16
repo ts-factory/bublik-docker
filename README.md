@@ -13,6 +13,40 @@ The Bublik Docker setup documentation is available in two locations:
 
 This documentation covers installation, configuration, usage guidelines and troubleshooting information.
 
+## Live logs
+
+TE runs can publish their raw log while they run, so that Bublik shows them
+before they end. Turn it on with `LIVE_LOGS_ENABLED=1` in `.env`; the
+settings are described in the "Live logs" section of `.env.example`. Engine
+hosts publish with TE's `scripts/te_live_publish`, which Dispatcher starts
+with `--live-publish`.
+
+The log of a run is kept on the spool's disk (`LIVE_LOGS_STORAGE=local`, the
+default) or in the bundled SeaweedFS (`LIVE_LOGS_STORAGE=s3`). Switching is
+safe at any time: a run keeps the place it started with.
+
+For engine hosts to upload straight to SeaweedFS, bypassing django
+(`LIVE_LOGS_S3_UPLOAD_ENDPOINT`), they must reach its S3 port, which
+listens on 127.0.0.1 only. Put a proxy in front of it that passes the
+`Host` header on unchanged (the upload URLs are signed for that host and
+port), and set `LIVE_LOGS_S3_UPLOAD_ENDPOINT` to the URL the engine hosts
+use. An nginx server block for it:
+
+```nginx
+server {
+    listen 8334;                    # LIVE_LOGS_S3_UPLOAD_ENDPOINT=http://<this host>:8334
+    client_max_body_size 64m;       # LIVE_LOGS_CHUNK_MAX
+    location / {
+        proxy_pass http://127.0.0.1:8333;
+        proxy_set_header Host $http_host;
+        proxy_request_buffering off;
+    }
+}
+```
+
+Without it, publishers send everything through django, which keeps the
+chunks in SeaweedFS all the same.
+
 ## E2E workflow
 
 Four commands cover the whole loop:

@@ -101,6 +101,18 @@ LIVE_LOGS_IMPORT = os.getenv('LIVE_LOGS_IMPORT', 'background')
 LIVE_LOGS_IMPORT_QUEUE = os.getenv('LIVE_LOGS_IMPORT_QUEUE', '')
 LIVE_LOGS_IMPORT_BATCH = int(os.getenv('LIVE_LOGS_IMPORT_BATCH', str(16 * 1024**2)))
 LIVE_LOGS_IMPORT_DELAY = int(os.getenv('LIVE_LOGS_IMPORT_DELAY', '5'))
+# Where the bytes of a new run's log go: 'local', as compressed chunks in its
+# directory in the spool, or 's3', in LIVE_LOGS_S3_BUCKET of the S3 storage
+# at S3_ENDPOINT_URL (the bundled SeaweedFS), the spool then keeping only the
+# index. With 's3' and LIVE_LOGS_S3_UPLOAD_ENDPOINT, an S3 URL the engine
+# hosts reach, publishers may put chunks there themselves at URLs Bublik signs.
+# A run keeps the place it started with.
+LIVE_LOGS_STORAGE = os.getenv('LIVE_LOGS_STORAGE', 'local')
+LIVE_LOGS_S3_BUCKET = os.getenv('LIVE_LOGS_S3_BUCKET', 'bublik-live-logs')
+LIVE_LOGS_S3_PREFIX = os.getenv('LIVE_LOGS_S3_PREFIX', '')
+LIVE_LOGS_S3_UPLOAD_ENDPOINT = os.getenv('LIVE_LOGS_S3_UPLOAD_ENDPOINT', '')
+LIVE_LOGS_S3_UPLOAD_EXPIRY = int(os.getenv('LIVE_LOGS_S3_UPLOAD_EXPIRY', '300'))
+LIVE_LOGS_CHUNK_CACHE = int(os.getenv('LIVE_LOGS_CHUNK_CACHE', str(64 * 1024**2)))
 
 if ANALYTICS_ENABLED:
     INSTALLED_APPS.append('bublik.analytics')
