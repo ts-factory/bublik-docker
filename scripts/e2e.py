@@ -143,7 +143,11 @@ def guard_compose_project() -> None:
 
 
 def _api_bundles(manifest: Path) -> list[dict[str, Any]]:
-    """Bundles the CLI is responsible for importing (the +ui ones are Playwright's)."""
+    """Bundles the CLI is responsible for importing.
+
+    The +ui ones are Playwright's to import, and the +live ones are never
+    imported: the @live scenarios upload runs of their own from them.
+    """
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -154,7 +158,7 @@ def _api_bundles(manifest: Path) -> list[dict[str, Any]]:
     return [
         bundle
         for bundle in bundles
-        if isinstance(bundle, dict) and bundle.get("importVia") != "ui"
+        if isinstance(bundle, dict) and bundle.get("importVia", "api") == "api"
     ]
 
 

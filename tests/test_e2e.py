@@ -157,6 +157,8 @@ class SeededProbeTests(unittest.TestCase):
                 {"id": "a", "runId": 1},
                 {"id": "b", "runId": 2},
                 {"id": "c", "runId": None, "importVia": "ui"},
+                {"id": "d", "runId": None, "importVia": "live"},
+                {"id": "e", "runId": 3, "importVia": "api"},
             ]
         )
 
@@ -168,6 +170,11 @@ class SeededProbeTests(unittest.TestCase):
 
     def test_not_seeded_when_an_api_bundle_was_never_imported(self) -> None:
         self.write_manifest([{"id": "a", "runId": 1}, {"id": "b", "runId": None}])
+
+        self.assertFalse(self.is_seeded())
+
+    def test_not_seeded_when_only_live_bundles_are_planned(self) -> None:
+        self.write_manifest([{"id": "a", "runId": None, "importVia": "live"}])
 
         self.assertFalse(self.is_seeded())
 
