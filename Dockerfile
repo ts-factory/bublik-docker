@@ -235,6 +235,7 @@ RUN mkdir -p \
   /home/te-logs/logs \
   /home/te-logs/incoming \
   /home/te-logs/bad \
+  /home/te-logs/upload \
   /home/te-logs/bin \
   /app/te-templates \
   && chmod -R 775 /home/te-logs/logs \
@@ -246,6 +247,10 @@ COPY ./test-environment/tools/log_server/te-logs-index.template /app/te-template
 COPY ./test-environment/tools/log_server/publish-logs-unpack.sh /app/te-templates/
 COPY ./test-environment/tools/log_server/publish-incoming-logs.template /app/te-templates/
 COPY ./test-environment/tools/log_server/apache2-te-log-server.conf.template /app/te-templates/
+
+# Log upload endpoint: POST /logs-upload/, see logs-upload/README.md.
+COPY --chmod=755 ./logs-upload/te-logs-upload /app/logs-upload/te-logs-upload
+COPY ./logs-upload/apache2-te-logs-upload.conf /etc/apache2/conf-available/te-logs-upload.conf
 
 RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
 

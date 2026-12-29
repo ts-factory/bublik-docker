@@ -119,6 +119,7 @@ echo "Setting up required directories..."
 ensure_directory "/home/te-logs/logs"
 ensure_directory "/home/te-logs/incoming"
 ensure_directory "/home/te-logs/bad"
+ensure_directory "/home/te-logs/upload"
 ensure_directory "/home/te-logs/cgi-bin"
 ensure_directory "/home/te-logs/bin"
 
@@ -128,12 +129,26 @@ process_templates
 
 setup_service_user "APACHE_RUN" "/etc/apache2/envvars"
 
+# Spool of the log upload endpoint (logs-upload/README.md). Nothing is being
+# uploaded before Apache starts: what is there was cut short by a restart.
+# Tars may hold logs not meant for everyone, so only Apache gets in.
+find /home/te-logs/upload -mindepth 1 -maxdepth 1 -type f \
+    -printf "Removing unfinished upload %f\n" -delete
+chown "${CUSTOM_USER:-www-data}:${CUSTOM_GROUP:-www-data}" /home/te-logs/upload
+chmod 2770 /home/te-logs/upload
+# The endpoint publishes into the logs tree as Apache, and the tree belongs
+# to www-data: let the user Apache runs as write there whatever HOST_GID is.
+if [ -n "${CUSTOM_USER}" ]; then
+    usermod -a -G www-data "${CUSTOM_USER}"
+fi
+
 echo "Configuring Apache to send logs to stdout/stderr"
 sed -i 's|ErrorLog ${APACHE_LOG_DIR}/error.log|ErrorLog /dev/stderr|' /etc/apache2/apache2.conf
 sed -i 's|CustomLog ${APACHE_LOG_DIR}/access.log combined|CustomLog /dev/stdout combined|' /etc/apache2/sites-available/000-default.conf
 
 a2enmod cgi
 a2enconf te-logs
+a2enconf te-logs-upload
 
 sed -i \
     -e 's/Listen 80/Listen ${BUBLIK_DOCKER_TE_LOG_SERVER_PORT}/' \
