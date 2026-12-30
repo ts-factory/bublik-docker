@@ -182,6 +182,11 @@ ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
     GIT_PYTHON_REFRESH=quiet
 
+# Imports a celery worker of this image runs at once (--concurrency);
+# the compose files set it from .env. A deployment that starts celery without
+# them (the Helm chart of a preview, say) gets this default.
+ENV CELERY_CONCURRENCY=4
+
 COPY --from=py-builder /opt/venv /opt/venv
 
 WORKDIR /app

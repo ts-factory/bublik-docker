@@ -24,6 +24,12 @@ map $http_x_forwarded_proto $forwarded_proto {
     ""      $scheme;
 }
 
+# Live log uploads at once, for all publishers together: see the
+# importruns/live/ location.
+# The key is the same for all of them, and not empty: requests with an empty key
+# are not limited, and $server_name is empty here.
+limit_conn_zone $server_port zone=live_uploads:1m;
+
 server {
     listen ${BUBLIK_DOCKER_PROXY_PORT};
     large_client_header_buffers 16 5120k;
@@ -59,6 +65,49 @@ server {
         proxy_cache off;
         proxy_read_timeout 86400;
         proxy_send_timeout 86400;
+        proxy_redirect off;
+    }
+
+    # Live log appends from TE runs in progress (importruns/live/<key>/). The
+    # body limit matches LIVE_LOGS_CHUNK_MAX, and chunks stream on to Django.
+    location ^~ ${URL_PREFIX}/api/v2/importruns/live/ {
+        proxy_pass http://django;
+
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+
+        client_max_body_size ${BUBLIK_LIVE_CHUNK_MAX_BODY};
+        # At most BUBLIK_LIVE_UPLOAD_CONNECTIONS live requests at once, so
+        # uploads never take every Django worker from the UI; the rest get
+        # 503, which publishers try again after their interval.
+        limit_conn live_uploads ${BUBLIK_LIVE_UPLOAD_CONNECTIONS};
+        limit_conn_status 503;
+        limit_conn_log_level warn;
+        # Unbuffered bodies sent chunked need HTTP/1.1 to the upstream.
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_request_buffering off;
+        proxy_read_timeout 300;
+        proxy_send_timeout 300;
+        proxy_redirect off;
+    }
+
+    # Logs of runs in progress: a page is made from the run's raw log on
+    # request, in a few steps (index the new part of the log, sort, split,
+    # merge, render), each capped at LIVE_LOGS_GENERATION_TIMEOUT (600 s by
+    # default). An hour covers six full-length steps; a page that takes longer
+    # gets a 504 here, while Django finishes it and keeps it if it is complete.
+    location ^~ ${URL_PREFIX}/api/v2/logs/live/ {
+        proxy_pass http://django;
+
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+
+        proxy_read_timeout 3600;
         proxy_redirect off;
     }
 

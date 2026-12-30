@@ -72,6 +72,52 @@ AI_CHAT_WRITE_TOOLS_ENABLED = (
 )
 MCP_WRITE_TOOLS_ENABLED = os.getenv('MCP_WRITE_TOOLS_ENABLED', '0').lower() in ('1', 'true', 'yes')
 
+# Live logs: a TE run uploads its raw log while it runs (importruns/live/), and
+# its log pages are made from that spool until the final import takes the run
+# over. Sizes are in bytes, times in seconds; 0 turns a size cap off.
+LIVE_LOGS_ENABLED = os.getenv('LIVE_LOGS_ENABLED', '0').lower() in ('1', 'true', 'yes')
+LIVE_LOGS_DIR = os.getenv('LIVE_LOGS_DIR', '/app/bublik/live-logs')
+LIVE_LOGS_MAX_RUN_SIZE = int(os.getenv('LIVE_LOGS_MAX_RUN_SIZE', str(4 * 1024**3)))
+LIVE_LOGS_MAX_TOTAL_SIZE = int(os.getenv('LIVE_LOGS_MAX_TOTAL_SIZE', '0'))
+LIVE_LOGS_MIN_FREE = int(os.getenv('LIVE_LOGS_MIN_FREE', str(2 * 1024**3)))
+# The compose files give nginx the same body limit for appends.
+LIVE_LOGS_CHUNK_MAX = int(os.getenv('LIVE_LOGS_CHUNK_MAX', str(64 * 1024**2)))
+LIVE_LOGS_INTERVAL = int(os.getenv('LIVE_LOGS_INTERVAL', '3'))
+LIVE_LOGS_CACHE_TTL = int(os.getenv('LIVE_LOGS_CACHE_TTL', '3600'))
+LIVE_LOGS_STALE_AFTER = int(os.getenv('LIVE_LOGS_STALE_AFTER', str(12 * 3600)))
+LIVE_LOGS_RETENTION = int(os.getenv('LIVE_LOGS_RETENTION', str(7 * 24 * 3600)))
+# The cap on each TE tool run that makes a live log page (nginx's read timeout
+# for logs/live/ is a few times this), and how long after a test ends its page
+# counts as complete: agents' messages arrive up to about a second late.
+LIVE_LOGS_GENERATION_TIMEOUT = int(os.getenv('LIVE_LOGS_GENERATION_TIMEOUT', '600'))
+# Log pages of live runs made at once, and requests for tests' newest rows.
+LIVE_LOGS_PAGE_SLOTS = int(os.getenv('LIVE_LOGS_PAGE_SLOTS', '2'))
+LIVE_LOGS_TAIL_SLOTS = int(os.getenv('LIVE_LOGS_TAIL_SLOTS', '2'))
+LIVE_LOGS_GRACE = int(os.getenv('LIVE_LOGS_GRACE', '3'))
+# background: an upload is answered once its bytes are in the spool, and a
+# celery task (live_logs.import, on LIVE_LOGS_IMPORT_QUEUE, which the
+# celery service consumes) imports them; inline: the upload imports them
+# before it answers. A task imports at most LIVE_LOGS_IMPORT_BATCH bytes of log
+# per transaction, and starts LIVE_LOGS_IMPORT_DELAY seconds after it is
+# queued, with the uploads that came meanwhile.
+LIVE_LOGS_IMPORT = os.getenv('LIVE_LOGS_IMPORT', 'background')
+LIVE_LOGS_IMPORT_QUEUE = os.getenv('LIVE_LOGS_IMPORT_QUEUE', '')
+LIVE_LOGS_IMPORT_BATCH = int(os.getenv('LIVE_LOGS_IMPORT_BATCH', str(16 * 1024**2)))
+LIVE_LOGS_IMPORT_DELAY = int(os.getenv('LIVE_LOGS_IMPORT_DELAY', '5'))
+LIVE_LOGS_IMPORT_DELAY_MAX = int(os.getenv('LIVE_LOGS_IMPORT_DELAY_MAX', '30'))
+# Where the bytes of a new run's log go: 'local', as compressed chunks in its
+# directory in the spool, or 's3', in LIVE_LOGS_S3_BUCKET of the S3 storage
+# at S3_ENDPOINT_URL (the bundled SeaweedFS), the spool then keeping only the
+# index. With 's3' and LIVE_LOGS_S3_UPLOAD_ENDPOINT, an S3 URL the engine
+# hosts reach, publishers may put chunks there themselves at URLs Bublik signs.
+# A run keeps the place it started with.
+LIVE_LOGS_STORAGE = os.getenv('LIVE_LOGS_STORAGE', 'local')
+LIVE_LOGS_S3_BUCKET = os.getenv('LIVE_LOGS_S3_BUCKET', 'bublik-live-logs')
+LIVE_LOGS_S3_PREFIX = os.getenv('LIVE_LOGS_S3_PREFIX', '')
+LIVE_LOGS_S3_UPLOAD_ENDPOINT = os.getenv('LIVE_LOGS_S3_UPLOAD_ENDPOINT', '')
+LIVE_LOGS_S3_UPLOAD_EXPIRY = int(os.getenv('LIVE_LOGS_S3_UPLOAD_EXPIRY', '300'))
+LIVE_LOGS_CHUNK_CACHE = int(os.getenv('LIVE_LOGS_CHUNK_CACHE', str(64 * 1024**2)))
+
 if ANALYTICS_ENABLED:
     INSTALLED_APPS.append('bublik.analytics')
 

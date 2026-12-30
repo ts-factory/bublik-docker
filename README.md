@@ -13,6 +13,44 @@ The Bublik Docker setup documentation is available in two locations:
 
 This documentation covers installation, configuration, usage guidelines and troubleshooting information.
 
+## Live logs
+
+TE runs can publish their raw log while they run, so that Bublik shows them
+before they end. Turn it on with `LIVE_LOGS_ENABLED=1` in `.env`; the
+settings are described in the "Live logs" section of `.env.example`. Engine
+hosts publish with TE's `scripts/te_live_publish`, which Dispatcher starts
+with `--live-publish`.
+
+The log of a run is kept on the spool's disk (`LIVE_LOGS_STORAGE=local`, the
+default) or in the bundled SeaweedFS (`LIVE_LOGS_STORAGE=s3`). Switching is
+safe at any time: a run keeps the place it started with.
+
+Their imports run in a worker of their own, `celery-live`, so that a burst of
+live runs takes neither the web server's workers nor the final imports'.
+`.env.example` says which limits there are and when to change them.
+
+For engine hosts to upload straight to SeaweedFS, bypassing django
+(`LIVE_LOGS_S3_UPLOAD_ENDPOINT`), they must reach its S3 port, which
+listens on 127.0.0.1 only. Put a proxy in front of it that passes the
+`Host` header on unchanged (the upload URLs are signed for that host and
+port), and set `LIVE_LOGS_S3_UPLOAD_ENDPOINT` to the URL the engine hosts
+use. An nginx server block for it:
+
+```nginx
+server {
+    listen 8334;                    # LIVE_LOGS_S3_UPLOAD_ENDPOINT=http://<this host>:8334
+    client_max_body_size 64m;       # LIVE_LOGS_CHUNK_MAX
+    location / {
+        proxy_pass http://127.0.0.1:8333;
+        proxy_set_header Host $http_host;
+        proxy_request_buffering off;
+    }
+}
+```
+
+Without it, publishers send everything through django, which keeps the
+chunks in SeaweedFS all the same.
+
 ## E2E workflow
 
 Four commands cover the whole loop:
@@ -61,11 +99,11 @@ The default campaign is versioned in `e2e/plan.yaml`. Validate it and see what
 it expands to — without generating anything — with:
 
 ```bash
-bublik-e2e plan --plan e2e/plan.yaml            # 45 runs, 5 dates with runs, 1 empty, ...
+bublik-e2e plan --plan e2e/plan.yaml            # 48 runs, 5 dates with runs, 1 empty, ...
 bublik-e2e plan --plan e2e/plan.yaml --by conclusion  # or --by fixture
 ```
 
-Each day lists one run group per line, `[fixture.]conclusion[@mix][+ui]=count`:
+Each day lists one run group per line, `[fixture.]conclusion[@mix][+ui|+live]=count`:
 
 ```yaml
 days:
@@ -74,7 +112,15 @@ days:
     - basic.ok@healthy=1
     - net-drv-ts.nok-warning@warn=1
     - basic.ok@healthy+ui=1       # imported through the UI form by Playwright
+    - basic.ok@healthy+live=1     # uploaded as a run in progress by Playwright
 ```
+
+A `+live` run is never imported by the seed. `bublik-e2e` writes its raw log,
+steps file, start metadata and bundle tar under `<publish dir>/.live/<id>/`
+(paths in the manifest's `live` block), and each `@live` scenario uploads a
+run of its own from them to the live logs API, then hands it over. The E2E
+stack runs with `LIVE_LOGS_ENABLED=1`. Each `+live` run ends with a source
+import of its bundle from the log server, which takes the live run over.
 
 The plan's `runs:` total is asserted against what the days expand to, so an edit
 that adds or drops a run fails loudly. Parsing, validation and seeding all live

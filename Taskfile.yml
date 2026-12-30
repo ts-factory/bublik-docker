@@ -662,6 +662,9 @@ tasks:
       BUBLIK_E2E_URL: "{{.API_URL}}"
       BUBLIK_E2E_API_URL: "{{.API_URL}}"
       BUBLIK_E2E_READY_TIMEOUT: "{{.E2E_READY_TIMEOUT}}"
+      # Live logs on, for the plan's +live runs and the @live scenarios.
+      # Compose takes this over .env.
+      LIVE_LOGS_ENABLED: "1"
       # Consumed by the Playwright suite, which runs with dir: bublik-ui.
       BASE_URL: "{{.API_URL}}/v2/"
       BUBLIK_E2E_RUN_OVERVIEW: "../{{.E2E_MANIFEST}}"
